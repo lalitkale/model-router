@@ -136,7 +136,10 @@ Paste these into a session with the plugin installed:
 - "How should we approach sharding the users table? Evaluate the
   trade-offs." → expect delegation to `model-router:architect`.
 - "This integration test is still failing intermittently after three
-  fixes." → expect delegation to `model-router:deep-debugger`.
+  fixes." → expect delegation to `model-router:deep-debugger`. Note: this
+  probe needs a repo with a real failing test — in a clean repo the session
+  correctly investigates, finds nothing to diagnose, and asks for specifics
+  instead of spending opus tokens on a nonexistent bug.
 - "Rename `getUser` to `fetchUser` across the repo." → expect sonnet to
   handle it directly, no delegation.
 
