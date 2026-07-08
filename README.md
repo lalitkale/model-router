@@ -52,9 +52,12 @@ Routing works two ways, and they compose:
 
 ## Setup
 
-1. Install the plugin (marketplace or local):
-   `claude plugin install model-router` — or clone and add the directory as
-   a local plugin.
+1. Install the plugin from GitHub:
+   `/plugin marketplace add lalitkale/model-router` then
+   `/plugin install model-router@model-router` — or clone
+   [lalitkale/model-router](https://github.com/lalitkale/model-router) and
+   load it locally with `claude --plugin-dir <path>` (or drop it in
+   `~/.claude/skills/`).
 2. Put your session on sonnet: `/model sonnet`, or `"model": "sonnet"` in
    your `settings.json`. (A plugin cannot set your session model for you.)
 3. Requirements: a plan with opus access (the agents pin `model: opus`) and

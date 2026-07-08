@@ -1,0 +1,14 @@
+{
+  "name": "model-router",
+  "owner": {
+    "name": "Lalit Kale",
+    "url": "https://github.com/lalitkale"
+  },
+  "plugins": [
+    {
+      "name": "model-router",
+      "source": "./",
+      "description": "Right model for the right task: keep the interactive session on sonnet for coding; delegate complex reasoning and stuck debugging to opus advisor agents."
+    }
+  ]
+}
