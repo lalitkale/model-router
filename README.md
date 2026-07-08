@@ -60,6 +60,75 @@ Routing works two ways, and they compose:
 3. Requirements: a plan with opus access (the agents pin `model: opus`) and
    `jq` on PATH for the hint hook (optional — routing still works without it).
 
+## Try it locally
+
+To run the plugin from a local checkout without publishing it anywhere:
+
+```bash
+# Start a session with the plugin loaded from disk
+claude --plugin-dir /path/to/model-router
+```
+
+Or from inside a running session, use `/plugin` to add the directory as a
+local plugin. Then:
+
+1. Put the session on sonnet: `/model sonnet`.
+2. Verify the pieces loaded: the `model-router:architect` and
+   `model-router:deep-debugger` agents should appear in the agent list, and
+   `/hooks` should show the `route-hint.sh` UserPromptSubmit hook.
+3. Paste the probe prompts below and confirm each routes as expected.
+4. To tune sensitivity, edit the `debug_re` / `complex_re` regexes in
+   `hooks/route-hint.sh` and re-run the test suite:
+   `bash tests/route-hint.test.sh`.
+
+## Cost optimization: estimates and forecasts
+
+Model pricing (Claude API, July 2026): Opus is $5 input / $25 output per
+million tokens; Sonnet is $3 / $15 — i.e. **Sonnet costs 60% of Opus on
+every token**, input and output alike. (Through 2026-08-31, Sonnet 5
+introductory pricing of $2 / $10 makes it 40% of Opus.)
+
+That uniform ratio makes the router's economics simple. If a fraction `d`
+of your session's tokens end up on Opus (the delegated complex work) and
+the rest on Sonnet, your cost relative to running the whole session on
+Opus is `d + 0.6 × (1 − d)`:
+
+| Share of tokens on Opus (complex work) | Cost vs. all-Opus | Savings |
+|---|---|---|
+| 10% | 64% | **36%** |
+| 20% | 68% | **32%** |
+| 30% | 72% | **28%** |
+| 50% | 80% | **20%** |
+
+**Worked example — a heavy agentic coding day.** Say a day of Claude Code
+use processes ~5M input and ~200K output tokens (agentic loops re-send
+context, so input dominates):
+
+- **All-Opus session:** 5M × $5 + 0.2M × $25 = **$30/day**
+- **Routed (15% delegated to Opus advisors):** Opus share $4.50 + Sonnet
+  share $15.30 ≈ **$19.80/day** — about **34% saved**, ~$220/month for a
+  daily driver
+- **All-Sonnet session (the floor):** **$18/day** — the router costs ~10%
+  more than never using Opus, which is the price of getting Opus-quality
+  plans and diagnoses on the hard 15%
+
+Under Sonnet 5's introductory pricing the same 15%-delegated day costs
+~$14.70 — **51% below all-Opus**.
+
+Honest caveats on these forecasts:
+
+- **Delegation overhead.** An advisor agent starts cold and re-reads
+  context, adding roughly 5–15% extra tokens on delegated tasks. The table
+  ignores this; treat the savings figures as upper bounds.
+- **Prompt caching** lowers absolute costs for both configurations
+  (cache reads bill at ~10% of input price), so real dollar figures will be
+  lower across the board — the *ratios* still hold.
+- **On subscription plans** (Pro/Max) the currency is usage-limit headroom
+  rather than dollars — the same ratios apply to how fast you burn limits.
+- The right comparison depends on your baseline: coming from all-Opus, the
+  router saves 20–36%; coming from all-Sonnet, it's a small premium bought
+  specifically for quality on complex work.
+
 ## Validating routing (probe prompts)
 
 Paste these into a session with the plugin installed:
