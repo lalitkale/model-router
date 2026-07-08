@@ -151,3 +151,7 @@ Paste these into a session with the plugin installed:
 - A plugin cannot change your session model — step 2 of Setup is manual.
 - The hint hook is a heuristic nudge; the main model makes the final call.
   Edit the regexes in `hooks/route-hint.sh` to tune it.
+
+## License
+
+[MIT](LICENSE)
