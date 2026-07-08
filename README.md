@@ -1,0 +1,78 @@
+# model-router
+
+Right model for the right task — automatically.
+
+Claude Code hooks cannot switch the session model, so this plugin routes by
+**delegation** instead: your interactive session stays on **sonnet** (fast,
+cheap, hands-on for coding), and when a prompt's intent is complex reasoning
+or stuck debugging, the session delegates it to an **opus**-pinned advisor
+agent that returns a plan or diagnosis for sonnet to execute.
+
+## Why you'd want this
+
+**Example 1 — the expensive model only when it pays off.**
+You ask: *"Should we split our monolith into services? How should we
+approach the migration?"* The router flags this as complex reasoning; the
+session spawns the `architect` agent on opus, which explores your codebase
+read-only and returns a migration plan with trade-offs. Sonnet then executes
+the plan step by step with you watching. Opus tokens were spent only on the
+20-minute analysis, not the 3-hour implementation.
+
+**Example 2 — ordinary coding stays fast and cheap.**
+You ask: *"Fix the off-by-one in the pagination helper and add a unit
+test."* No hint fires, nothing is delegated — sonnet handles it directly in
+the session, fully interactively. Most prompts take this path with zero
+added latency or cost.
+
+**Example 3 — a second brain when you're stuck.**
+You ask: *"I've tried three fixes for this flaky test and it still fails
+intermittently."* The router flags stuck debugging; the `deep-debugger`
+agent on opus traces the failure, tests competing hypotheses, and returns a
+root-cause diagnosis with the minimal fix. Sonnet applies it. You stopped
+burning turns on guess-and-check.
+
+## Decision criteria
+
+| Task intent | Signals | Routed to |
+|---|---|---|
+| Coding: implement, fix, refactor, test, review | *add, fix, rename, write tests*; names concrete files/functions | Main session (sonnet), no delegation |
+| Complex reasoning: architecture, migration strategy, trade-offs, ambiguous multi-system asks | *design, architect, strategy, trade-off, evaluate, how should we approach, scaling, migration* | `model-router:architect` (opus) — returns a plan; sonnet executes |
+| Stuck debugging: repeated failed fixes, intermittent/flaky failures, race conditions | *still failing, tried X and Y, intermittent, flaky, race condition, root cause* | `model-router:deep-debugger` (opus) — returns a diagnosis; sonnet fixes |
+
+Routing works two ways, and they compose:
+
+1. **Passive (always on):** the criteria live in each agent's description,
+   which Claude Code loads into every session — the main model delegates on
+   its own.
+2. **Active (hint hook):** a `UserPromptSubmit` hook keyword-scores each
+   prompt and, on a match, injects a hint telling the session to delegate.
+   On non-matching prompts it emits nothing. It always exits 0 — if `jq` is
+   missing or input is malformed, it silently degrades to passive-only
+   routing and never blocks your prompt.
+
+## Setup
+
+1. Install the plugin (marketplace or local):
+   `claude plugin install model-router` — or clone and add the directory as
+   a local plugin.
+2. Put your session on sonnet: `/model sonnet`, or `"model": "sonnet"` in
+   your `settings.json`. (A plugin cannot set your session model for you.)
+3. Requirements: a plan with opus access (the agents pin `model: opus`) and
+   `jq` on PATH for the hint hook (optional — routing still works without it).
+
+## Validating routing (probe prompts)
+
+Paste these into a session with the plugin installed:
+
+- "How should we approach sharding the users table? Evaluate the
+  trade-offs." → expect delegation to `model-router:architect`.
+- "This integration test is still failing intermittently after three
+  fixes." → expect delegation to `model-router:deep-debugger`.
+- "Rename `getUser` to `fetchUser` across the repo." → expect sonnet to
+  handle it directly, no delegation.
+
+## Limitations
+
+- A plugin cannot change your session model — step 2 of Setup is manual.
+- The hint hook is a heuristic nudge; the main model makes the final call.
+  Edit the regexes in `hooks/route-hint.sh` to tune it.
