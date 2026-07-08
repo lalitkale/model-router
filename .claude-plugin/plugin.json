@@ -1,0 +1,5 @@
+{
+  "name": "model-router",
+  "version": "0.1.0",
+  "description": "Right model for the right task: keep the interactive session on sonnet for coding; delegate complex reasoning and stuck debugging to opus advisor agents."
+}
